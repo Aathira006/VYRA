@@ -1,0 +1,6 @@
+{
+  "name": "VYRA AI Studio",
+  "description": "An AI filmmaking studio for creating multi-scene story videos with reusable characters, multilingual AI voices, reference uploads, and real scene assembly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

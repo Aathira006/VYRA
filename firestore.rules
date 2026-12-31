@@ -1,0 +1,294 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAspectRatio(val) {
+      return val is string && (val == '16:9' || val == '9:16' || val == '1:1');
+    }
+
+    function isValidEngine(val) {
+      return val is string && (val == 'ffmpeg-cinema-reel' || val == 'gemini-omni-1.2-flash');
+    }
+
+    function isValidProjectStatus(val) {
+      return val is string && (
+        val == 'draft' || val == 'planned' || val == 'rendering' || val == 'completed' || val == 'failed'
+      );
+    }
+
+    function isValidSceneStatus(val) {
+      return val is string && (
+        val == 'pending' || val == 'audio_ready' || val == 'rendering' || val == 'ready' || val == 'failed'
+      );
+    }
+
+    function isValidMotionPreset(val) {
+      return val is string && (
+        val == 'zoom_in' || val == 'zoom_out' || val == 'pan_right' || val == 'pan_left'
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && isValidEngine(data.defaultEngine)
+        && data.defaultLanguage is string && data.defaultLanguage.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.logline is string && data.logline.size() <= 1000
+        && data.storyPrompt is string && data.storyPrompt.size() <= 15000
+        && data.theme is string && data.theme.size() <= 120
+        && data.visualStyle is string && data.visualStyle.size() <= 120
+        && isValidAspectRatio(data.aspectRatio)
+        && data.targetDurationSec is number && data.targetDurationSec >= 1 && data.targetDurationSec <= 1800
+        && data.language is string && data.language.size() <= 20
+        && isValidEngine(data.videoEngine)
+        && isValidProjectStatus(data.status)
+        && data.sceneCount is number && data.sceneCount >= 0 && data.sceneCount <= 250
+        && (!('finalMediaId' in data) || (data.finalMediaId is string && data.finalMediaId.size() <= 128))
+        && (!('bgMusicMediaId' in data) || (data.bgMusicMediaId is string && data.bgMusicMediaId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScene(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.projectId is string && isValidId(data.projectId)
+        && data.order is number && data.order >= 1 && data.order <= 250
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 2000
+        && data.visualPrompt is string && data.visualPrompt.size() <= 4000
+        && data.cameraDirection is string && data.cameraDirection.size() <= 500
+        && isValidMotionPreset(data.motionPreset)
+        && data.narration is string && data.narration.size() <= 3000
+        && data.voiceId is string && data.voiceId.size() <= 80
+        && data.emotion is string && data.emotion.size() <= 80
+        && data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 60
+        && isValidSceneStatus(data.status)
+        && (!('refImageMediaId' in data) || (data.refImageMediaId is string && data.refImageMediaId.size() <= 128))
+        && (!('audioMediaId' in data) || (data.audioMediaId is string && data.audioMediaId.size() <= 128))
+        && (!('videoMediaId' in data) || (data.videoMediaId is string && data.videoMediaId.size() <= 128))
+        && (!('interactionId' in data) || (data.interactionId is string && data.interactionId.size() <= 200))
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role is string && data.role.size() <= 120
+        && data.appearance is string && data.appearance.size() <= 1500
+        && data.personality is string && data.personality.size() <= 1000
+        && data.defaultVoiceId is string && data.defaultVoiceId.size() <= 80
+        && data.language is string && data.language.size() <= 20
+        && (!('referenceMediaId' in data) || (data.referenceMediaId is string && data.referenceMediaId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeneratedVideo(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.projectId is string && isValidId(data.projectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.theme is string && data.theme.size() <= 120
+        && isValidAspectRatio(data.aspectRatio)
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 1800
+        && data.sceneCount is number && data.sceneCount >= 1 && data.sceneCount <= 250
+        && isValidEngine(data.videoEngine)
+        && data.mediaId is string && data.mediaId.size() >= 1 && data.mediaId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function ownsProject(projectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // 1. Private user profiles (PII isolated strictly to owner)
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId) && isValidId(docId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'email', 'defaultEngine', 'defaultLanguage', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'email', 'defaultEngine', 'defaultLanguage', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId) && isValidId(docId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultEngine', 'defaultLanguage', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Projects (strictly owner-scoped)
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'logline', 'storyPrompt', 'theme', 'visualStyle',
+          'aspectRatio', 'targetDurationSec', 'language', 'videoEngine',
+          'status', 'sceneCount', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'logline', 'storyPrompt', 'theme', 'visualStyle',
+          'aspectRatio', 'targetDurationSec', 'language', 'videoEngine',
+          'status', 'sceneCount', 'finalMediaId', 'bgMusicMediaId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'finalMediaId', 'bgMusicMediaId', 'videoEngine', 'sceneCount', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // 3. Scenes subcollection (Master Gate synced with parent project)
+      match /scenes/{sceneId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(sceneId) && ownsProject(projectId);
+        allow list: if isSignedIn() && ownsProject(projectId);
+        allow create: if isVerifiedUser()
+          && isValidId(projectId) && isValidId(sceneId)
+          && isValidScene(incoming())
+          && incoming().projectId == projectId
+          && incoming().keys().hasAll([
+            'ownerId', 'projectId', 'order', 'title', 'description', 'visualPrompt',
+            'cameraDirection', 'motionPreset', 'narration', 'voiceId', 'emotion',
+            'durationSec', 'status', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'projectId', 'order', 'title', 'description', 'visualPrompt',
+            'cameraDirection', 'motionPreset', 'narration', 'voiceId', 'emotion',
+            'durationSec', 'status', 'refImageMediaId', 'audioMediaId',
+            'videoMediaId', 'interactionId', 'errorMessage', 'createdAt', 'updatedAt'
+          ])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsProject(projectId);
+        allow update: if isVerifiedUser()
+          && isValidId(projectId) && isValidId(sceneId)
+          && isValidScene(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'visualPrompt', 'narration', 'voiceId',
+            'emotion', 'durationSec', 'motionPreset', 'status',
+            'refImageMediaId', 'audioMediaId', 'videoMediaId',
+            'interactionId', 'errorMessage', 'updatedAt'
+          ])
+          && ownsProject(projectId);
+        allow delete: if isVerifiedUser()
+          && isValidId(projectId) && isValidId(sceneId)
+          && existing().ownerId == request.auth.uid
+          && ownsProject(projectId);
+      }
+    }
+
+    // 4. Reusable Characters (strictly owner-scoped)
+    match /characters/{characterId} {
+      allow get: if isSignedIn() && isValidId(characterId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCharacter(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'name', 'role', 'appearance', 'personality',
+          'defaultVoiceId', 'language', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'name', 'role', 'appearance', 'personality',
+          'defaultVoiceId', 'language', 'referenceMediaId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(characterId)
+        && existing().ownerId == request.auth.uid
+        && isValidCharacter(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'appearance', 'personality', 'defaultVoiceId',
+          'language', 'referenceMediaId', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(characterId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Generated Videos (strictly owner-scoped)
+    match /generatedVideos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(videoId)
+        && isValidGeneratedVideo(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'projectId', 'title', 'theme', 'aspectRatio',
+          'durationSec', 'sceneCount', 'videoEngine', 'mediaId',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'projectId', 'title', 'theme', 'aspectRatio',
+          'durationSec', 'sceneCount', 'videoEngine', 'mediaId',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsProject(incoming().projectId);
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(videoId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

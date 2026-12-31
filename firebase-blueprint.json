@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private user account profile and studio preferences (strictly owner-only PII isolation).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "defaultEngine": { "type": "string", "enum": ["ffmpeg-cinema-reel", "gemini-omni-1.2-flash"] },
+        "defaultLanguage": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "defaultEngine", "defaultLanguage", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A user-owned AI filmmaking project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "logline": { "type": "string", "maxLength": 1000 },
+        "storyPrompt": { "type": "string", "maxLength": 15000 },
+        "theme": { "type": "string", "maxLength": 120 },
+        "visualStyle": { "type": "string", "maxLength": 120 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "targetDurationSec": { "type": "number" },
+        "language": { "type": "string", "maxLength": 20 },
+        "videoEngine": { "type": "string", "enum": ["ffmpeg-cinema-reel", "gemini-omni-1.2-flash"] },
+        "status": { "type": "string", "enum": ["draft", "planned", "rendering", "completed", "failed"] },
+        "sceneCount": { "type": "number" },
+        "finalMediaId": { "type": "string", "maxLength": 128 },
+        "bgMusicMediaId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "logline",
+        "storyPrompt",
+        "theme",
+        "visualStyle",
+        "aspectRatio",
+        "targetDurationSec",
+        "language",
+        "videoEngine",
+        "status",
+        "sceneCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Scene": {
+      "title": "Scene",
+      "description": "Individual scene belonging to a user's filmmaking project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "order": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "visualPrompt": { "type": "string", "maxLength": 4000 },
+        "cameraDirection": { "type": "string", "maxLength": 500 },
+        "motionPreset": { "type": "string", "enum": ["zoom_in", "zoom_out", "pan_right", "pan_left"] },
+        "narration": { "type": "string", "maxLength": 3000 },
+        "voiceId": { "type": "string", "maxLength": 80 },
+        "emotion": { "type": "string", "maxLength": 80 },
+        "durationSec": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "audio_ready", "rendering", "ready", "failed"] },
+        "refImageMediaId": { "type": "string", "maxLength": 128 },
+        "audioMediaId": { "type": "string", "maxLength": 128 },
+        "videoMediaId": { "type": "string", "maxLength": 128 },
+        "interactionId": { "type": "string", "maxLength": 200 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "order",
+        "title",
+        "description",
+        "visualPrompt",
+        "cameraDirection",
+        "motionPreset",
+        "narration",
+        "voiceId",
+        "emotion",
+        "durationSec",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "Reusable character profile in a user's private library.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 120 },
+        "appearance": { "type": "string", "maxLength": 1500 },
+        "personality": { "type": "string", "maxLength": 1000 },
+        "defaultVoiceId": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 20 },
+        "referenceMediaId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "role",
+        "appearance",
+        "personality",
+        "defaultVoiceId",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedVideo": {
+      "title": "GeneratedVideo",
+      "description": "Final rendered film metadata owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "theme": { "type": "string", "maxLength": 120 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "durationSec": { "type": "number" },
+        "sceneCount": { "type": "number" },
+        "videoEngine": { "type": "string", "enum": ["ffmpeg-cinema-reel", "gemini-omni-1.2-flash"] },
+        "mediaId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "title",
+        "theme",
+        "aspectRatio",
+        "durationSec",
+        "sceneCount",
+        "videoEngine",
+        "mediaId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Strictly owner-only private user profile and studio defaults."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned filmmaking projects."
+    },
+    "/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/Scene" },
+      "description": "Scenes belonging to a user-owned filmmaking project."
+    },
+    "/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/Character" },
+      "description": "Reusable character library records owned by a user."
+    },
+    "/generatedVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/GeneratedVideo" },
+      "description": "Completed downloadable video records owned by a user."
+    }
+  }
+}
