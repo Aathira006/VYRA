@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, Copy, Loader2 } from 'lucide-react';
 import { signInWithGoogle } from '../lib/firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 const SHOWCASE_FRAMES = [
   {
@@ -23,14 +24,43 @@ const SHOWCASE_FRAMES = [
 export const SignInLanding: React.FC = () => {
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
+
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+  const authSettingsUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
+
+  const handleCopyHost = async () => {
+    try {
+      await navigator.clipboard.writeText(currentHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const handleSignIn = async () => {
     setSigningIn(true);
     setError(null);
+    setErrorCode(null);
     try {
       await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in was cancelled or failed.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      setErrorCode(code);
+      if (code === 'auth/unauthorized-domain') {
+        setError('This preview domain needs to be allowlisted in Firebase Authentication.');
+      } else if (code === 'auth/popup-blocked') {
+        setError('Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        setError('Sign-in popup was closed before completing.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Sign-in was cancelled or failed.');
+      }
       setSigningIn(false);
     }
   };
@@ -101,7 +131,43 @@ export const SignInLanding: React.FC = () => {
                 Explore themes
               </a>
             </div>
-            {error && <p className="mt-4 text-xs text-[#F87171]">{error}</p>}
+            {error && (
+              <div className="mt-4 bg-[#241319] border border-[#5B2533] rounded-xl p-4 space-y-2.5 text-xs">
+                <p className="text-[#FCA5A5] font-medium">{error}</p>
+                {errorCode === 'auth/unauthorized-domain' && currentHost && (
+                  <div className="space-y-2 text-[#D4D4E2]">
+                    <p className="text-[#B4B4C8]">
+                      Open Firebase Console → Authentication → Settings → Authorized domains, and add:
+                    </p>
+                    <div className="flex items-center gap-2 bg-[#0F0F16] border border-[#2C2C3F] rounded-lg px-3 py-2">
+                      <span className="font-mono text-[11px] text-white truncate flex-1">
+                        {currentHost}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyHost()}
+                        className="text-[#A78BFA] hover:text-white cursor-pointer flex items-center gap-1 shrink-0"
+                      >
+                        {copiedDomain ? (
+                          <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        <span>{copiedDomain ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                    <a
+                      href={authSettingsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-[#A78BFA] hover:text-white underline underline-offset-4"
+                    >
+                      Open Firebase Authentication settings
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-7 relative rounded-xl overflow-hidden border border-[#242434] bg-[#12121A] min-h-[300px] lg:min-h-[420px]">
